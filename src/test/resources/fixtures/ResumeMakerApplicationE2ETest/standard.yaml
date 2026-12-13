@@ -1,0 +1,31 @@
+date: "2026-12-13"
+profile:
+  name: "テスト 太郎"
+  kana: "てすと たろう"
+  birthDate: "1995-05-15"
+  gender: ""
+  photoPath: ""
+  address:
+    postalCode: "113-0033"
+    prefectureAndCity: "東京都文京区本郷1-1-1"
+    kana: "とうきょうとぶんきょうくほんごう"
+  contact:
+    phone: "090-1234-5678"
+    email: "taro@example.com"
+histories:
+  - type: "education"
+    year: 2018
+    month: 3
+    content: "〇〇大学 情報工学部 卒業"
+  - type: "work"
+    year: 2018
+    month: 4
+    content: "株式会社テスト 入社"
+licenses:
+  - year: 2020
+    month: 10
+    content: "応用情報技術者試験 合格"
+motivation: |
+  バックエンド基盤の改善に携わりたく志望しました。
+  JavaとSpring Bootを用いた開発経験があります。
+requests: ""

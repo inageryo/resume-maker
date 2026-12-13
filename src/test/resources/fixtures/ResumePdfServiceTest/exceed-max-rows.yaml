@@ -1,0 +1,87 @@
+date: "2026-12-13"
+profile:
+  name: "経歴 超過太郎"
+  kana: "けいれき ちょうかたろう"
+  birthDate: "1990-01-01"
+  address:
+    postalCode: "100-0001"
+    prefectureAndCity: "東京都千代田区"
+    kana: "とうきょうとちよだく"
+  contact:
+    phone: "090-0000-0000"
+    email: "exceed@example.com"
+histories:
+  - type: "education"
+    year: 2012
+    month: 3
+    content: "〇〇大学 卒業"
+  - type: "work"
+    year: 2012
+    month: 4
+    content: "第1社 入社"
+  - type: "work"
+    year: 2013
+    month: 3
+    content: "第1社 退職"
+  - type: "work"
+    year: 2013
+    month: 4
+    content: "第2社 入社"
+  - type: "work"
+    year: 2014
+    month: 3
+    content: "第2社 退職"
+  - type: "work"
+    year: 2014
+    month: 4
+    content: "第3社 入社"
+  - type: "work"
+    year: 2015
+    month: 3
+    content: "第3社 退職"
+  - type: "work"
+    year: 2015
+    month: 4
+    content: "第4社 入社"
+  - type: "work"
+    year: 2016
+    month: 3
+    content: "第4社 退職"
+  - type: "work"
+    year: 2016
+    month: 4
+    content: "第5社 入社"
+  - type: "work"
+    year: 2017
+    month: 3
+    content: "第5社 退職"
+  - type: "work"
+    year: 2017
+    month: 4
+    content: "第6社 入社"
+  - type: "work"
+    year: 2018
+    month: 3
+    content: "第6社 退職"
+  - type: "work"
+    year: 2018
+    month: 4
+    content: "第7社 入社"
+  - type: "work"
+    year: 2019
+    month: 3
+    content: "第7社 退職"
+  - type: "work"
+    year: 2019
+    month: 4
+    content: "第8社 入社"
+  - type: "work"
+    year: 2020
+    month: 3
+    content: "第8社 退職"
+  - type: "work"
+    year: 2020
+    month: 4
+    content: "第9社 入社"
+licenses: []
+motivation: "志望動機テキスト"
