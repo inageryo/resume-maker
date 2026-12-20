@@ -32,6 +32,6 @@ public record ResumeData(
 
     public record Address(String postalCode, String prefectureAndCity, String kana) {}
     public record Contact(String phone, String email) {}
-    public record HistoryItem(String type, int year, int month, String content) {}
-    public record LicenseItem(int year, int month, String content) {}
+    public record HistoryItem(String type, Integer year, Integer month, String content) {}
+    public record LicenseItem(Integer year, Integer month, String content) {}
 }
