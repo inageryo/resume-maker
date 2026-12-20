@@ -1,0 +1,97 @@
+package org.example.resumemaker.pdf;
+
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+public record PdfTextRenderer(PDPageContentStream stream, PDFont font, float pageHeight, boolean debug) {
+    public enum Alignment { LEFT, CENTER, RIGHT }
+
+    public void number(ResumeTemplateLayout.Field field, int value) throws IOException {
+        String text = Integer.toString(value);
+        draw(text, 9.5f, (field.left() + field.right() - width(text, 9.5f)) / 2, field.baseline());
+    }
+
+    public void cell(PdfRect box, String text, float size, Alignment alignment) throws IOException {
+        if (text == null || text.isBlank()) return;
+        float width = width(text, size);
+        if (width > box.width()) {
+            size *= box.width() / width;
+            width = box.width();
+        }
+        float x = switch (alignment) {
+            case LEFT -> box.left();
+            case CENTER -> box.centerX() - width / 2;
+            case RIGHT -> box.right() - width;
+        };
+        if (debug) {
+            stream.saveGraphicsState();
+            stream.setLineWidth(0.3f);
+            stream.setStrokingColor(java.awt.Color.RED);
+            stream.addRect(box.left(), pageHeight - box.bottom(), box.width(), box.height());
+            stream.stroke();
+            stream.setStrokingColor(java.awt.Color.BLUE);
+            stream.moveTo(box.centerX(), pageHeight - box.top());
+            stream.lineTo(box.centerX(), pageHeight - box.bottom());
+            stream.stroke();
+            stream.restoreGraphicsState();
+        }
+        // Noto Serif JP digits and Japanese glyphs have an optical center about 0.36 em above the baseline.
+        draw(text, size, x, box.centerY() + size * 0.36f);
+    }
+
+    public void paragraph(PdfRect box, String text, float pitch, boolean verticallyCentered) throws IOException {
+        if (text == null || text.isBlank()) return;
+        List<String> lines = new ArrayList<>();
+        int capacity = (int) ((box.height() + 0.01f) / pitch);
+        paragraphs:
+        for (String paragraph : text.split("\\R")) {
+            StringBuilder line = new StringBuilder();
+            float used = 0;
+            for (int cp : paragraph.codePoints().toArray()) {
+                float advance = width(Character.toString(cp), 9.5f);
+                if (used + advance > box.width() && !line.isEmpty()) {
+                    lines.add(line.toString());
+                    if (lines.size() == capacity) break paragraphs;
+                    line.setLength(0);
+                    used = 0;
+                }
+                line.appendCodePoint(cp);
+                used += advance;
+            }
+            lines.add(line.toString());
+            if (lines.size() == capacity) break;
+        }
+        float top = box.top() + (verticallyCentered ? (box.height() - lines.size() * pitch) / 2 : 0);
+        for (String line : lines) {
+            cell(new PdfRect(box.left(), top, box.right(), top + pitch), line, 9.5f, Alignment.LEFT);
+            top += pitch;
+        }
+    }
+
+    private float width(String text, float size) throws IOException {
+        return font.getStringWidth(text) * size / 1000;
+    }
+
+    public void draw(String text, float size, float x, float baseline) throws IOException {
+        if (text == null || text.isBlank()) return;
+        float y = pageHeight - baseline;
+        if (debug) {
+            stream.saveGraphicsState();
+            stream.setStrokingColor(java.awt.Color.GREEN);
+            stream.setLineWidth(0.3f);
+            stream.moveTo(x, y);
+            stream.lineTo(x + width(text, size), y);
+            stream.stroke();
+            stream.restoreGraphicsState();
+        }
+        stream.beginText();
+        stream.setFont(font, size);
+        stream.newLineAtOffset(x, y);
+        stream.showText(text);
+        stream.endText();
+    }
+}

@@ -1,6 +1,8 @@
 package org.example.resumemaker.service;
 
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.text.PDFTextStripperByArea;
+import java.awt.geom.Rectangle2D;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
@@ -41,8 +43,11 @@ class ResumePdfServiceTest {
             assertThat(doc.getNumberOfPages()).isEqualTo(1);
 
             String text = extractNormalizedText(doc);
-            assertThat(text).contains("テスト 太郎");
-            assertThat(text).contains("満 31 歳");
+            assertThat(text).contains("テスト 太郎", "e-mail: taro@example.com");
+            assertThat(region(doc, 327, 204, 21, 25)).isEqualTo("31");
+            assertThat(region(doc, 68, 322, 386, 35)).isEqualTo("e-mail: taro@example.com");
+            assertThat(region(doc, 456, 244, 99, 49)).isEqualTo("090-1234-5678");
+            assertThat(region(doc, 650, 674, 486, 25)).isEqualTo("貴社規定に従います。");
             assertThat(text).contains("学歴", "職歴", "以上");
             assertThat(text).contains("株式会社テスト 入社");
             assertThat(text).contains("応用情報技術者試験 合格");
@@ -72,21 +77,27 @@ class ResumePdfServiceTest {
     }
 
     @Test
-    void generate_exceedMaxRows_truncatesOverflowingRowsSilently(@TempDir Path tempDir) throws Exception {
-        // Arrange: 22 lines total (exceeds the 21-row capacity by 1 line)
+    void generate_fullHistory_placesClosingTextInLastRow(@TempDir Path tempDir) throws Exception {
+        // Arrange: 15 left rows and 7 right rows
         Path inputYaml = new ClassPathResource(FIXTURE_DIR + "exceed-max-rows.yaml").getFile().toPath();
         Path outputPdf = tempDir.resolve("out/exceed-max-rows.pdf");
 
         // Act
         resumePdfService.generate(inputYaml, outputPdf);
 
-        // Assert: Verify 21st line renders, the 22nd line ("以上") is truncated, and the page count stays 1
+        // Assert: Verify both final rows render, and the page count stays 1
         try (PDDocument doc = Loader.loadPDF(outputPdf.toFile())) {
             assertThat(doc.getNumberOfPages()).isEqualTo(1);
 
             String text = extractNormalizedText(doc);
-            assertThat(text).contains("第9社 入社");
-            assertThat(text).doesNotContain("以上");
+            assertThat(region(doc, 68, 276, 386, 17)).endsWith("号室");
+            assertThat(region(doc, 68, 322, 386, 35))
+                    .isEqualTo("e-mail: long.address.for.testing.the.contact.field@example.department.example.com");
+            assertThat(region(doc, 650, 752, 486, 24)).isEqualTo("第四希望");
+            assertThat(region(doc, 731, 230, 405, 25)).isEqualTo("第9社 退職");
+            assertThat(region(doc, 731, 256, 405, 24)).isEqualTo("以上");
+            assertThat(region(doc, 731, 432, 405, 24)).isEqualTo("資格6");
+            assertThat(text).contains("以上");
         }
     }
 
@@ -98,6 +109,13 @@ class ResumePdfServiceTest {
         // Jackson 3 wraps file I/O failures into unchecked JacksonIOException
         assertThatThrownBy(() -> resumePdfService.generate(nonExistent, outputPdf))
                 .isInstanceOf(JacksonIOException.class);
+    }
+
+    private String region(PDDocument doc, int x, int y, int width, int height) throws IOException {
+        var stripper = new PDFTextStripperByArea();
+        stripper.addRegion("cell", new Rectangle2D.Float(x, y, width, height));
+        stripper.extractRegions(doc.getPage(0));
+        return stripper.getTextForRegion("cell").strip();
     }
 
     // Extract and normalize text from the generated PDF for reliable assertions

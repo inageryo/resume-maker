@@ -1,148 +1,157 @@
 package org.example.resumemaker.service;
 
-import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
-import lombok.RequiredArgsConstructor;
+import org.example.resumemaker.pdf.PdfTextRenderer;
+import org.example.resumemaker.pdf.PdfTextRenderer.Alignment;
+import static org.example.resumemaker.pdf.ResumeTemplateLayout.*;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.example.resumemaker.model.ResumeData;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
-import org.thymeleaf.context.Context;
-import org.thymeleaf.spring6.SpringTemplateEngine;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStream;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 
 @Service
-@RequiredArgsConstructor
 public class ResumePdfService {
-    private final SpringTemplateEngine templateEngine;
+    private static final String TEMPLATE_PDF_PATH = "templates/R3_pdf_rirekisyo.pdf";
+    private static final String FONT_PATH = "fonts/NotoSerifJP-Regular.ttf";
 
     public void generate(Path inputPath, Path outputPath) throws IOException {
-        // 1. YAML読み込み
         YAMLMapper yamlMapper = YAMLMapper.builder().build();
         ResumeData resume = yamlMapper.readValue(inputPath, ResumeData.class);
 
-        // 2. 学歴・職歴の行整形（「学 歴」「職 歴」「以上」の自動挿入＆固定行数パディング）
-        List<ResumePdfService.FormattedRow> leftHistoryRows = formatHistories(resume.histories(), 15);
-        List<ResumePdfService.FormattedRow> rightHistoryRows = formatHistoriesOverflow(resume.histories(), 15, 6);
-        List<ResumePdfService.FormattedRow> licenseRows = padRows(resume.licenses(), 6);
-
-        // 3. Thymeleaf レンダリング
-        Context context = new Context();
-        context.setVariable("resume", resume);
-        context.setVariable("age", resume.calculateAge());
-        context.setVariable("photoDataUri", encodePhotoToBase64(resume.profile().photoPath()));
-        context.setVariable("leftHistories", leftHistoryRows);
-        context.setVariable("rightHistories", rightHistoryRows);
-        context.setVariable("licenses", licenseRows);
-
-        String renderedHtml = templateEngine.process("resume_a3", context);
-
-        // 4. OpenHTMLToPDF で A3横 1枚PDF出力
         if (outputPath.getParent() != null) {
             Files.createDirectories(outputPath.getParent());
         }
 
-        try (OutputStream os = new FileOutputStream(outputPath.toFile())) {
-            PdfRendererBuilder builder = new PdfRendererBuilder();
-            builder.useFastMode();
+        byte[] templateBytes = new ClassPathResource(TEMPLATE_PDF_PATH).getInputStream().readAllBytes();
 
-            // クラスパス内の日本語TTFフォントを登録
-            ClassPathResource fontResource = new ClassPathResource("fonts/NotoSerifJP-Regular.ttf");
-            builder.useFont(() -> {
-                try {
-                    return fontResource.getInputStream();
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-            }, "Noto Serif JP");
+        try (PDDocument doc = Loader.loadPDF(templateBytes);
+             InputStream fontStream = new ClassPathResource(FONT_PATH).getInputStream()) {
 
-            builder.withHtmlContent(renderedHtml, new File(".").toURI().toString());
-            builder.toStream(os);
-            builder.run();
+            PDFont font = PDType0Font.load(doc, fontStream);
+            PDPage page = doc.getPage(0);
+
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true)) {
+                float height = page.getCropBox().getHeight();
+                var renderer = new PdfTextRenderer(cs, font, height, Boolean.getBoolean("resume.debug"));
+                drawHeaderAndProfile(renderer, resume);
+                drawPhoto(doc, cs, resume.profile().photoPath(), height);
+                drawTables(renderer, resume);
+                renderer.paragraph(MOTIVATION, resume.motivation(), 15, false);
+                String requests = resume.requests();
+                renderer.paragraph(REQUESTS, requests == null || requests.isBlank()
+                        ? "貴社規定に従います。" : requests, REQUESTS.height() / 4, false);
+            }
+            doc.save(outputPath.toFile());
         }
-
-        System.out.println("PDF generated: " + outputPath.toAbsolutePath());
     }
 
+    private void drawHeaderAndProfile(PdfTextRenderer r, ResumeData resume) throws IOException {
+        var date = resume.date();
+        r.number(YEAR, date.getYear());
+        r.number(MONTH, date.getMonthValue());
+        r.number(DAY, date.getDayOfMonth());
 
-    public record FormattedRow(String year, String month, String content, boolean center) {
+        var profile = resume.profile();
+        r.cell(KANA, profile.kana(), 8, Alignment.LEFT);
+        r.cell(NAME, profile.name(), 15, Alignment.LEFT);
+        var birth = profile.birthDate();
+        r.number(BIRTH_YEAR, birth.getYear());
+        r.number(BIRTH_MONTH, birth.getMonthValue());
+        r.number(BIRTH_DAY, birth.getDayOfMonth());
+        r.number(AGE, resume.calculateAge());
+        r.cell(GENDER, profile.gender(), 9.5f, Alignment.CENTER);
+
+        var address = profile.address();
+        r.cell(ADDRESS_KANA, address.kana(), 7.5f, Alignment.LEFT);
+        r.draw(address.postalCode(), 9, 134, 256.13f);
+        r.paragraph(ADDRESS, address.prefectureAndCity(), 15, true);
+        var contact = profile.contact();
+        r.cell(PHONE, contact.phone(), 9.5f, Alignment.LEFT);
+        if (contact.email() != null && !contact.email().isBlank()) {
+            r.cell(EMAIL, "e-mail: " + contact.email().strip(), 9.5f, Alignment.LEFT);
+        }
     }
 
-    // 学歴・職歴を厚労省様式の慣例通りに整形して全行リスト化
-    private List<FormattedRow> buildAllHistoryLines(List<ResumeData.HistoryItem> items) {
-        List<FormattedRow> lines = new ArrayList<>();
+    private void drawPhoto(PDDocument doc, PDPageContentStream cs, String photoPath, float height) throws IOException {
+        if (photoPath == null || photoPath.isBlank()) {
+            return;
+        }
+        Path path = Path.of(photoPath);
+        if (!Files.exists(path)) {
+            return;
+        }
+        PDImageXObject image = PDImageXObject.createFromFileByContent(path.toFile(), doc);
+        // Fill the frame without distorting the portrait.
+        float scale = Math.max(PHOTO.width() / image.getWidth(), PHOTO.height() / image.getHeight());
+        float w = image.getWidth() * scale;
+        float h = image.getHeight() * scale;
+        cs.saveGraphicsState();
+        cs.addRect(PHOTO.left(), height - PHOTO.bottom(), PHOTO.width(), PHOTO.height());
+        cs.clip();
+        cs.drawImage(image, PHOTO.centerX() - w / 2, height - PHOTO.centerY() - h / 2, w, h);
+        cs.restoreGraphicsState();
+    }
+
+    private void drawTables(PdfTextRenderer r, ResumeData resume) throws IOException {
+        List<HistoryRow> lines = buildHistoryLines(resume.histories());
+        for (int i = 0; i < Math.min(lines.size(), LEFT.size() + RIGHT.size()); i++) {
+            Row row = i < LEFT.size() ? LEFT.get(i) : RIGHT.get(i - LEFT.size());
+            HistoryRow line = lines.get(i);
+            Alignment alignment = line.center() ? Alignment.CENTER
+                    : "以上".equals(line.content()) ? Alignment.RIGHT : Alignment.LEFT;
+            drawRow(r, row, line.year(), line.month(), line.content(), alignment);
+        }
+        if (resume.licenses() == null) return;
+        for (int i = 0; i < Math.min(LICENSES.size(), resume.licenses().size()); i++) {
+            var item = resume.licenses().get(i);
+            drawRow(r, LICENSES.get(i), String.valueOf(item.year()), String.valueOf(item.month()),
+                    item.content(), Alignment.LEFT);
+        }
+    }
+
+    private void drawRow(PdfTextRenderer r, Row row, String year, String month,
+                         String content, Alignment alignment) throws IOException {
+        r.cell(row.year(), year, 9.5f, Alignment.CENTER);
+        r.cell(row.month(), month, 9.5f, Alignment.CENTER);
+        r.cell(row.content(), content, 9.5f, alignment);
+    }
+
+    private record HistoryRow(String year, String month, String content, boolean center) {
+    }
+
+    private List<HistoryRow> buildHistoryLines(List<ResumeData.HistoryItem> items) {
+        List<HistoryRow> lines = new ArrayList<>();
         if (items == null || items.isEmpty()) return lines;
 
         List<ResumeData.HistoryItem> edus = items.stream().filter(i -> "education".equals(i.type())).toList();
         List<ResumeData.HistoryItem> works = items.stream().filter(i -> "work".equals(i.type())).toList();
 
         if (!edus.isEmpty()) {
-            lines.add(new FormattedRow("", "", "学歴", true));
+            lines.add(new HistoryRow("", "", "学歴", true));
             for (var e : edus) {
-                lines.add(new FormattedRow(String.valueOf(e.year()), String.valueOf(e.month()), e.content(), false));
+                lines.add(new HistoryRow(String.valueOf(e.year()), String.valueOf(e.month()), e.content(), false));
             }
         }
         if (!works.isEmpty()) {
-            if (!edus.isEmpty()) lines.add(new FormattedRow("", "", "", false)); // 1行空ける
-            lines.add(new FormattedRow("", "", "職歴", true));
+            lines.add(new HistoryRow("", "", "職歴", true));
             for (var w : works) {
-                lines.add(new FormattedRow(String.valueOf(w.year()), String.valueOf(w.month()), w.content(), false));
+                lines.add(new HistoryRow(String.valueOf(w.year()), String.valueOf(w.month()), w.content(), false));
             }
         }
-        lines.add(new FormattedRow("", "", "以上", false)); // 右寄せ判定用
+        lines.add(new HistoryRow("", "", "以上", false));
         return lines;
-    }
-
-    private List<FormattedRow> formatHistories(List<ResumeData.HistoryItem> items, int leftMax) {
-        List<FormattedRow> all = buildAllHistoryLines(items);
-        List<FormattedRow> result = new ArrayList<>();
-        for (int i = 0; i < leftMax; i++) {
-            result.add(i < all.size() ? all.get(i) : new FormattedRow("", "", "", false));
-        }
-        return result;
-    }
-
-    private List<FormattedRow> formatHistoriesOverflow(List<ResumeData.HistoryItem> items, int leftMax, int rightMax) {
-        List<FormattedRow> all = buildAllHistoryLines(items);
-        List<FormattedRow> result = new ArrayList<>();
-        for (int i = 0; i < rightMax; i++) {
-            int idx = leftMax + i;
-            result.add(idx < all.size() ? all.get(idx) : new FormattedRow("", "", "", false));
-        }
-        return result;
-    }
-
-    private List<FormattedRow> padRows(List<ResumeData.LicenseItem> items, int max) {
-        List<FormattedRow> result = new ArrayList<>();
-        for (int i = 0; i < max; i++) {
-            if (items != null && i < items.size()) {
-                var item = items.get(i);
-                result.add(new FormattedRow(String.valueOf(item.year()), String.valueOf(item.month()), item.content(), false));
-            } else {
-                result.add(new FormattedRow("", "", "", false));
-            }
-        }
-        return result;
-    }
-
-    private String encodePhotoToBase64(String photoPath) {
-        if (photoPath == null || photoPath.isBlank()) return null;
-        try {
-            Path path = Path.of(photoPath);
-            if (!Files.exists(path)) return null;
-            byte[] bytes = Files.readAllBytes(path);
-            String mimeType = Files.probeContentType(path);
-            return "data:" + (mimeType != null ? mimeType : "image/jpeg") + ";base64," + Base64.getEncoder().encodeToString(bytes);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to load photo", e);
-        }
     }
 }

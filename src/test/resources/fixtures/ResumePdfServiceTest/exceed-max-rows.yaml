@@ -5,11 +5,11 @@ profile:
   birthDate: "1990-01-01"
   address:
     postalCode: "100-0001"
-    prefectureAndCity: "東京都千代田区"
+    prefectureAndCity: "東京都千代田区丸の内一丁目一番一号　サンプルマンションイーストタワー二十五階二五〇一号室"
     kana: "とうきょうとちよだく"
   contact:
     phone: "090-0000-0000"
-    email: "exceed@example.com"
+    email: "long.address.for.testing.the.contact.field@example.department.example.com"
 histories:
   - type: "education"
     year: 2012
@@ -83,5 +83,21 @@ histories:
     year: 2020
     month: 4
     content: "第9社 入社"
-licenses: []
+  - type: "work"
+    year: 2021
+    month: 3
+    content: "第9社 退職"
+licenses:
+  - {year: 2020, month: 1, content: "資格1"}
+  - {year: 2020, month: 2, content: "資格2"}
+  - {year: 2020, month: 3, content: "資格3"}
+  - {year: 2020, month: 4, content: "資格4"}
+  - {year: 2020, month: 5, content: "資格5"}
+  - {year: 2020, month: 6, content: "資格6"}
 motivation: "志望動機テキスト"
+
+requests: |
+  第一希望
+  第二希望
+  第三希望
+  第四希望
