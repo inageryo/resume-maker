@@ -4,6 +4,7 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.pdfbox.text.PDFTextStripperByArea;
 import org.apache.pdfbox.text.TextPosition;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -71,6 +72,47 @@ class ResumeLayoutTest {
             yaml.append("  - {year: 2021, month: 12, content: 資格%d号}\n".formatted(i));
         }
         return yaml.toString();
+    }
+
+    @Test
+    void omittedDatesLeaveCellsBlankAndPreserveFollowingRows() throws IOException {
+        String yaml = PROFILE + """
+                histories:
+                  - {type: education, content: 研究内容}
+                  - {type: work, year: 2020, month: 4, content: 入社}
+                  - {type: work, content: 開発担当}
+                licenses:
+                  - {year: null, month: null, content: 合格見込み}
+                  - {year: 2025, month: 3, content: 資格取得}
+                """;
+        try (var doc = generate(yaml)) {
+            assertRow(doc, 68, 417, "研究内容");
+            assertRow(doc, 68, 468, "2020 4 入社");
+            assertRow(doc, 68, 494, "開発担当");
+            assertRow(doc, 650, 303, "合格見込み");
+            assertRow(doc, 650, 329, "2025 3 資格取得");
+        }
+    }
+
+    @Test
+    void rendersOnlyTheSuppliedDateComponent() throws IOException {
+        String yaml = PROFILE + """
+                histories:
+                  - {type: work, year: 2024, content: 入社}
+                licenses:
+                  - {month: 5, content: 受験予定}
+                """;
+        try (var doc = generate(yaml)) {
+            assertRow(doc, 68, 417, "2024 入社");
+            assertRow(doc, 650, 303, "5 受験予定");
+        }
+    }
+
+    private void assertRow(PDDocument doc, int x, int y, String expected) throws IOException {
+        var stripper = new PDFTextStripperByArea();
+        stripper.addRegion("row", new Rectangle(x, y, 486, 24));
+        stripper.extractRegions(doc.getPage(0));
+        assertThat(stripper.getTextForRegion("row")).isEqualToNormalizingWhitespace(expected);
     }
 
     @ParameterizedTest

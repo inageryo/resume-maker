@@ -21,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class ResumePdfService {
@@ -117,19 +118,19 @@ public class ResumePdfService {
         if (resume.licenses() == null) return;
         for (int i = 0; i < Math.min(LICENSES.size(), resume.licenses().size()); i++) {
             var item = resume.licenses().get(i);
-            drawRow(r, LICENSES.get(i), String.valueOf(item.year()), String.valueOf(item.month()),
+            drawRow(r, LICENSES.get(i), item.year(), item.month(),
                     item.content(), Alignment.LEFT);
         }
     }
 
-    private void drawRow(PdfTextRenderer r, Row row, String year, String month,
+    private void drawRow(PdfTextRenderer r, Row row, Integer year, Integer month,
                          String content, Alignment alignment) throws IOException {
-        r.cell(row.year(), year, 9.5f, Alignment.CENTER);
-        r.cell(row.month(), month, 9.5f, Alignment.CENTER);
+        r.cell(row.year(), Objects.toString(year, ""), 9.5f, Alignment.CENTER);
+        r.cell(row.month(), Objects.toString(month, ""), 9.5f, Alignment.CENTER);
         r.cell(row.content(), content, 9.5f, alignment);
     }
 
-    private record HistoryRow(String year, String month, String content, boolean center) {
+    private record HistoryRow(Integer year, Integer month, String content, boolean center) {
     }
 
     private List<HistoryRow> buildHistoryLines(List<ResumeData.HistoryItem> items) {
@@ -140,18 +141,18 @@ public class ResumePdfService {
         List<ResumeData.HistoryItem> works = items.stream().filter(i -> "work".equals(i.type())).toList();
 
         if (!edus.isEmpty()) {
-            lines.add(new HistoryRow("", "", "学歴", true));
+            lines.add(new HistoryRow(null, null, "学歴", true));
             for (var e : edus) {
-                lines.add(new HistoryRow(String.valueOf(e.year()), String.valueOf(e.month()), e.content(), false));
+                lines.add(new HistoryRow(e.year(), e.month(), e.content(), false));
             }
         }
         if (!works.isEmpty()) {
-            lines.add(new HistoryRow("", "", "職歴", true));
+            lines.add(new HistoryRow(null, null, "職歴", true));
             for (var w : works) {
-                lines.add(new HistoryRow(String.valueOf(w.year()), String.valueOf(w.month()), w.content(), false));
+                lines.add(new HistoryRow(w.year(), w.month(), w.content(), false));
             }
         }
-        lines.add(new HistoryRow("", "", "以上", false));
+        lines.add(new HistoryRow(null, null, "以上", false));
         return lines;
     }
 }
