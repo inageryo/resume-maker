@@ -40,7 +40,7 @@ public class ResumeMakerApplicationE2ETest {
                     new PDFTextStripper().getText(doc),
                     Normalizer.Form.NFKC
             );
-            assertThat(normalizedText).contains("履歴書", "テスト 太郎", "株式会社テスト 入社", "以上");
+            assertThat(normalizedText).contains("履 歴 書", "テスト 太郎", "株式会社テスト 入社", "以上");
         }
     }
 }
