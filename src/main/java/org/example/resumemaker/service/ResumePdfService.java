@@ -50,9 +50,9 @@ public class ResumePdfService {
                 drawHeaderAndProfile(renderer, resume);
                 drawPhoto(doc, cs, resume.profile().photoPath(), height);
                 drawTables(renderer, resume);
-                renderer.paragraph(MOTIVATION, resume.motivation(), 15, false);
+                renderer.paragraph("Motivation", MOTIVATION, resume.motivation(), 15, false);
                 String requests = resume.requests();
-                renderer.paragraph(REQUESTS, requests == null || requests.isBlank()
+                renderer.paragraph("Personal requests", REQUESTS, requests == null || requests.isBlank()
                         ? "貴社規定に従います。" : requests, REQUESTS.height() / 4, false);
             }
             doc.save(outputPath.toFile());
@@ -78,7 +78,7 @@ public class ResumePdfService {
         var address = profile.address();
         r.cell(ADDRESS_KANA, address.kana(), 7.5f, Alignment.LEFT);
         r.draw(address.postalCode(), 9, 134, 256.13f);
-        r.paragraph(ADDRESS, address.prefectureAndCity(), 15, true);
+        r.paragraph("Current address", ADDRESS, address.prefectureAndCity(), 15, true);
         var contact = profile.contact();
         r.cell(PHONE, contact.phone(), 9.5f, Alignment.LEFT);
         if (contact.email() != null && !contact.email().isBlank()) {
