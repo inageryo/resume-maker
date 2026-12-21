@@ -31,3 +31,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Local résumé inputs and generated files ###
+/private/
+/out/
+.DS_Store

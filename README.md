@@ -1,10 +1,75 @@
-# [WIP] Resume Maker
+# Resume Maker
 
-## Optional dates in YAML
+Generate a single A3 landscape Japanese résumé (履歴書) from a UTF-8 YAML file.
+The CLI fills the bundled R3 PDF template with Apache PDFBox and Noto Serif JP.
 
-Each item in `histories` (education or work) and `licenses` occupies one row.
-Omit `year` or `month`, or set either to `null`, to leave that cell blank.
-Use a separate undated row for a job description or a pending qualification.
+## Quick start
+
+Install JDK 25 and run the following from the project root. The Maven Wrapper
+downloads Maven and dependencies on first use. On Windows, use `mvnw.cmd`
+and enter the command on one line.
+
+```sh
+./mvnw spring-boot:run \
+  -Dspring-boot.run.arguments="--input=examples/resume.yaml --output=out/example.pdf"
+```
+
+Open `out/example.pdf` and compare it with the preview below. The
+[example YAML](examples/resume.yaml) contains fictional data.
+
+![Sample résumé with a profile and work history on the left and qualifications and motivation on the right](examples/preview.png)
+
+## Generate your own résumé
+
+Copy the example to a new file outside this public repository before adding
+personal details. The root directories `private/` and `out/` are also ignored
+by Git. Check your staged files before committing.
+
+Build once after changing the code, template, or font:
+
+```sh
+./mvnw verify
+```
+
+After editing only the YAML or photo, reuse the JAR. Replace the input path
+with the location of your YAML file.
+
+```sh
+java -jar target/resume-maker-0.0.1-SNAPSHOT.jar \
+  --input="/path/to/resume.yaml" \
+  --output="out/resume.pdf"
+```
+
+Both options are required. The CLI creates missing output directories and
+overwrites an existing output file. Use different input and output paths.
+If either argument is empty or missing, the CLI prints usage and can exit
+successfully without generating a PDF. Check that the expected file was updated.
+
+## YAML reference
+
+Include `date`, `profile`, `profile.birthDate`, `profile.address`, and
+`profile.contact`. Use empty mappings (`{}`) for an unused address or contact.
+Other fields can be omitted. Quote phone numbers and postal codes to preserve
+leading zeros.
+
+| Field | Format and behavior |
+| --- | --- |
+| `date` | Submission date in `YYYY-MM-DD` format. |
+| `profile.birthDate` | Birth date in `YYYY-MM-DD` format. Age is calculated on the submission date. |
+| `profile.name`, `profile.kana`, `profile.gender` | Display name, phonetic reading, and gender text. |
+| `profile.photoPath` | Absolute path or path relative to the process working directory. Use a JPEG or PNG. The image is center-cropped to fill the frame. A blank or missing path, including a nonexistent file, silently leaves the frame empty. |
+| `profile.address` | Use `postalCode`, `prefectureAndCity` (the full address including building and unit), and `kana`. |
+| `profile.contact` | Use `phone` and `email`. The second contact block adds the `e-mail: ` prefix automatically. |
+| `histories` | List of entries with `type` (`education` or `work`), `content`, and optional integer `year` and `month`. Other types are ignored. |
+| `licenses` | List of entries with `content` and optional integer `year` and `month`. |
+| `motivation` | Motivation and relevant skills. |
+| `requests` | Personal requests. Blank or absent values default to `貴社規定に従います。` |
+
+### Dates and ordering
+
+Education appears before employment. Entries keep their input order within
+each group. Omit either date component or set it to `null` to leave that cell
+blank. Use a separate undated row for a job description or a pending qualification.
 
 ```yaml
 histories:
@@ -14,12 +79,27 @@ licenses:
   - {content: "Certification exam results pending"}
 ```
 
-## Text wrapping
+### Layout limits
 
-The current address, motivation, and personal requests fields wrap at Japanese
-line break opportunities. English words move to the next line when needed.
-A word wider than the entire field can split across lines. Use a YAML literal
-block (`|-`) to preserve intentional line breaks and blank lines.
+The PDF never adds another page. Check the last visible entry in each section
+before submitting the document.
 
-If the text exceeds the available rows, the PDF contains only the lines that
-fit. The console warning identifies the affected field and its line limit.
+| Section | Capacity | Overflow behavior |
+| --- | --- | --- |
+| Education and employment | 15 left rows + 7 right rows, including headings and the closing marker (以上) | Extra rows are silently omitted. |
+| Qualifications | 6 rows | Extra rows are silently omitted. |
+| Current address | 2 lines | Remaining text is omitted with a console warning. |
+| Motivation | 9 lines | Remaining text is omitted with a console warning. |
+| Personal requests | 4 lines | Remaining text is omitted with a console warning. |
+
+Multiline fields wrap at Japanese line break opportunities. English words
+move to the next line unless a single word exceeds the full line width.
+Use a YAML literal block (`|-`) to preserve intentional line breaks and blank
+lines. Single-line table entries shrink to fit their cells.
+
+## Development
+
+Run `./mvnw test` for tests or `./mvnw verify` to test and package the CLI.
+For a layout inspection, add `-Dresume.debug=true` **before** `-jar` in the Java
+command and choose a separate output path. The overlay shows cell bounds,
+horizontal centers, and text baselines.

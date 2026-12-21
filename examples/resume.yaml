@@ -1,0 +1,33 @@
+# Fictional data. Copy this file outside the repository before editing it.
+date: "2026-04-01"
+profile:
+  name: "見本 花子"
+  kana: "みほん はなこ"
+  birthDate: "1998-05-20"
+  gender: ""
+  photoPath: ""
+  address:
+    postalCode: "000-0000"
+    prefectureAndCity: "東京都見本区架空町1-2-3 サンプルハイツ101"
+    kana: "とうきょうとみほんくかくうちょう1-2-3 さんぷるはいつ101"
+  contact:
+    phone: "000-0000-0000"
+    email: "hanako@example.com"
+
+histories:
+  - {type: education, year: 2017, month: 4, content: "見本大学 情報学部 入学"}
+  - {type: education, year: 2021, month: 3, content: "見本大学 情報学部 卒業"}
+  - {type: work, year: 2021, month: 4, content: "株式会社サンプル 入社"}
+  - type: work
+    content: "開発部で予約システムの設計・開発を担当"
+  - type: work
+    content: "現在に至る"
+
+licenses:
+  - {year: 2020, month: 10, content: "基本情報技術者試験 合格"}
+  - {content: "応用情報技術者試験 結果待ち"}
+
+motivation: |-
+  予約システムの開発で培った経験を活かし、貴社の地域交通サービスをより使いやすくしたいと考え、志望しました。
+  現職では Java と Spring Boot を用いて、予約の変更やキャンセルを扱う機能を開発しています。
+requests: "貴社規定に従います。"
