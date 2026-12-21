@@ -13,3 +13,13 @@ histories:
 licenses:
   - {content: "Certification exam results pending"}
 ```
+
+## Text wrapping
+
+The current address, motivation, and personal requests fields wrap at Japanese
+line break opportunities. English words move to the next line when needed.
+A word wider than the entire field can split across lines. Use a YAML literal
+block (`|-`) to preserve intentional line breaks and blank lines.
+
+If the text exceeds the available rows, the PDF contains only the lines that
+fit. The console warning identifies the affected field and its line limit.

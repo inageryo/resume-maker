@@ -8,6 +8,9 @@ import org.apache.pdfbox.text.PDFTextStripperByArea;
 import org.apache.pdfbox.text.TextPosition;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -125,12 +128,64 @@ class ResumeLayoutTest {
     }
 
     @Test
-    void truncatesWrappedAndExplicitLinesAtBoxBoundaries() throws IOException {
+    void movesEnglishWordsToTheNextLineInAllParagraphFields() throws IOException {
+        String prefix = "あ".repeat(47);
+        String address = "都".repeat(37);
+        String yaml = PROFILE.replace("東京都", address + "Ochanomizu")
+                + "motivation: " + prefix + "Kubernetesを利用\n"
+                + "requests: " + prefix + "Remote勤務\n";
+        try (var doc = generate(yaml)) {
+            var positions = new Positions();
+            positions.getText(doc);
+            assertThat(positions.lineAt(271.83)).isEqualTo(address);
+            assertThat(positions.lineAt(286.83)).isEqualTo("Ochanomizu");
+            assertThat(positions.lineAt(505.92)).isEqualTo(prefix);
+            assertThat(positions.lineAt(520.92)).isEqualTo("Kubernetesを利用");
+            assertThat(positions.lineAt(689.98)).isEqualTo(prefix);
+            assertThat(positions.lineAt(715.78)).isEqualTo("Remote勤務");
+        }
+    }
+
+    @Test
+    void respectsExplicitLinesAndKeepsPunctuationOffTheNextLine() throws IOException {
+        String prefix = "あ".repeat(48);
+        String yaml = PROFILE + "motivation: |-\n  Spring Boot\n\n  " + prefix + "す。次\n";
+        try (var doc = generate(yaml)) {
+            var positions = new Positions();
+            positions.getText(doc);
+            assertThat(positions.lineAt(505.92)).isEqualTo("Spring Boot");
+            assertThat(positions.lineAt(520.92)).isEmpty();
+            assertThat(positions.lineAt(535.92)).isEqualTo(prefix);
+            assertThat(positions.lineAt(550.92)).isEqualTo("す。次");
+        }
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void splitsOversizedWordsWithoutDroppingCharactersOrWarningAtExactCapacity(CapturedOutput output)
+            throws IOException {
+        String word = "W".repeat(65);
+        try (var doc = generate(PROFILE + "requests: |-\n  " + word + "\n  A\n  B\n")) {
+            var positions = new Positions();
+            positions.getText(doc);
+            assertThat(positions.lineAt(689.98)).isNotEmpty();
+            assertThat(positions.lineAt(715.78)).isNotEmpty();
+            assertThat(positions.lineAt(689.98) + positions.lineAt(715.78)).isEqualTo(word);
+            assertThat(positions.lineAt(767.38)).isEqualTo("B");
+            assertThat(output.getAll()).doesNotContain("末尾を省略");
+        }
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void truncatesWrappedAndExplicitLinesAtBoxBoundaries(CapturedOutput output) throws IOException {
         String yaml = PROFILE.replace("東京都", "\"住所一\\n住所二\\n住所三\"");
         // 49 full-width characters fit per 472 pt line at 9.5 pt.
         yaml += "motivation: " + "あ".repeat(49 * 8) + "最終行" + "い".repeat(46) + "超過分\n";
         yaml += "requests: \"希望一\\n希望二\\n希望三\\n希望四\\n希望五\"\n";
         assertThat(text(yaml)).contains("住所一", "住所二", "最終行", "希望四")
+                .doesNotContain("住所三", "超過分", "希望五");
+        assertThat(output.getAll()).contains("現住所欄の上限（2行）", "志望動機欄の上限（9行）", "本人希望欄の上限（4行）")
                 .doesNotContain("住所三", "超過分", "希望五");
     }
 
@@ -231,6 +286,14 @@ class ResumeLayoutTest {
         @Override
         protected void processTextPosition(TextPosition position) {
             if (position.getFont().getName().contains("NotoSerif")) characters.add(position);
+        }
+
+        String lineAt(double baseline) {
+            var line = new StringBuilder();
+            for (var glyph : characters) {
+                if (Math.abs(glyph.getYDirAdj() - baseline) < 0.1) line.append(glyph.getUnicode());
+            }
+            return line.toString();
         }
 
         void leftRow(String year, String month, String content, double y) {
