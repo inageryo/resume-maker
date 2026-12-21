@@ -60,7 +60,7 @@ public record PdfTextRenderer(PDPageContentStream stream, PDFont font, float pag
             int start = 0;
             do {
                 if (lines.size() == capacity) {
-                    log.warn("{}欄の上限（{}行）を超えたため、末尾を省略しました。", field, capacity);
+                    log.warn("{} exceeded the {}-line limit. Remaining text was omitted.", field, capacity);
                     break paragraphs;
                 }
                 int end = lineEnd(paragraph, start, box.width(), breaks);

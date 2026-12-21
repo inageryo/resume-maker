@@ -172,7 +172,7 @@ class ResumeLayoutTest {
             assertThat(positions.lineAt(715.78)).isNotEmpty();
             assertThat(positions.lineAt(689.98) + positions.lineAt(715.78)).isEqualTo(word);
             assertThat(positions.lineAt(767.38)).isEqualTo("B");
-            assertThat(output.getAll()).doesNotContain("末尾を省略");
+            assertThat(output.getAll()).doesNotContain("Remaining text was omitted.");
         }
     }
 
@@ -185,7 +185,10 @@ class ResumeLayoutTest {
         yaml += "requests: \"希望一\\n希望二\\n希望三\\n希望四\\n希望五\"\n";
         assertThat(text(yaml)).contains("住所一", "住所二", "最終行", "希望四")
                 .doesNotContain("住所三", "超過分", "希望五");
-        assertThat(output.getAll()).contains("現住所欄の上限（2行）", "志望動機欄の上限（9行）", "本人希望欄の上限（4行）")
+        assertThat(output.getAll())
+                .contains("Current address exceeded the 2-line limit.",
+                        "Motivation exceeded the 9-line limit.",
+                        "Personal requests exceeded the 4-line limit.")
                 .doesNotContain("住所三", "超過分", "希望五");
     }
 
