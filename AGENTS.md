@@ -14,8 +14,16 @@
 - For layout changes, extend `ResumeLayoutTest` with assertions against independently measured positions. Render the fictional sample and inspect the result for clipped glyphs, misplaced dates, and overlapping rules. Update the README preview when its appearance changes.
 - Document changes to YAML keys, defaults, row limits, or CLI behavior in README.md and update the example where relevant.
 
-## Review guidelines
+## Code Review Rules
 
-- Check for dropped rows, partial words, and regressions at the left-to-right table boundary. Count headings and the closing marker when checking capacity.
-- Use only synthetic inputs in tests, CI, screenshots, and PRs. Never commit personal YAML, photos, or generated personal PDFs. Avoid printing résumé contents in logs.
-- Check the staged diff, including generated assets, for accidental personal data before committing.
+### PDF layout and content
+
+- Check the transition from history row 15 on the left to row 16 on the right. Count headings and the closing marker when checking the 22-row limit.
+- For changes to wrapping, check mixed Japanese and English text, explicit breaks, and the last visible line. Flag missing text that should fit within the documented limits.
+- When reviewing date mapping, verify that omitted years and months leave blank cells without shifting the following rows.
+
+### Privacy and file handling
+
+- Use only synthetic inputs in tests, CI, screenshots, and PRs. Check staged files and generated assets for personal YAML, photos, or PDFs before committing.
+- Flag changes that expose résumé text, contact details, or photos in logs, exception messages, or CI artifacts. Truncation warnings should identify the field and limit without quoting its contents.
+- Check that changes to output path handling cannot overwrite the input YAML or source photo.
