@@ -2,9 +2,9 @@
 
 ## Reporting a vulnerability
 
-If GitHub offers **Report a vulnerability** on the [Security tab](https://github.com/inageryo/resume-maker/security), use it to contact the maintainer privately.
+[Report a vulnerability privately](https://github.com/inageryo/resume-maker/security/advisories/new) through GitHub. You can also open the repository’s **Security** tab and select **Report a vulnerability**.
 
-If that option is unavailable, [open an issue](https://github.com/inageryo/resume-maker/issues/new) with the title "Request for a private security contact" and ask the maintainer to enable private reporting. Keep technical details out of the public issue.
+Keep vulnerability details and reproduction steps out of public issues, pull requests, and discussions.
 
 In a private report, include the affected commit or release, the expected and observed behavior, and steps to reproduce with fictional data. Never attach a real résumé, portrait, credentials, or logs containing personal information.
 
