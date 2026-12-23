@@ -4,7 +4,7 @@
 
 - Use JDK 25 and the checked-in Maven Wrapper from the repository root.
 - Run `./mvnw test` for fast feedback and `./mvnw verify` before submitting code changes.
-- For a CLI smoke test, run the quick start in README.md. Write generated files under `out/` using a fresh filename. Check the PDF itself because missing CLI arguments can produce a successful exit without output.
+- For a CLI smoke test, run the quick start in README.md. Write generated files under `out/` using a fresh filename. Check the exit code and inspect the generated PDF. Cover CLI failures and source file preservation in `ResumeCliIT`.
 - Use English for code comments, documentation, logs, warnings, commits, and pull requests. Preserve Japanese résumé labels and example data.
 
 ## Implementation

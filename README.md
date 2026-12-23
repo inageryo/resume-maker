@@ -40,10 +40,18 @@ java -jar target/resume-maker-0.0.1-SNAPSHOT.jar \
   --output="out/resume.pdf"
 ```
 
-Both options are required. The CLI creates missing output directories and
-overwrites an existing output file. Use different input and output paths.
-If either argument is empty or missing, the CLI prints usage and can exit
-successfully without generating a PDF. Check that the expected file was updated.
+### Exit codes and file safety
+
+Supply each option exactly once with a nonblank path. The CLI creates missing
+output directories. It writes a temporary PDF next to the destination and
+atomically replaces an existing regular file only after the write succeeds.
+Choose a filesystem that supports atomic moves. Output directories, symbolic
+links, and aliases of the input YAML or photo (including hard links) are rejected.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | PDF generated. Check warnings for missing photos and truncated text. |
+| `1` | CLI error, such as missing arguments, unreadable or invalid YAML, missing required fields, conflicting paths, or PDF generation failure. Check standard error. |
 
 ## YAML reference
 
@@ -57,7 +65,7 @@ leading zeros.
 | `date` | Submission date in `YYYY-MM-DD` format. |
 | `profile.birthDate` | Birth date in `YYYY-MM-DD` format. Age is calculated on the submission date. |
 | `profile.name`, `profile.kana`, `profile.gender` | Display name, phonetic reading, and gender text. |
-| `profile.photoPath` | Absolute path or path relative to the process working directory. Use a JPEG or PNG. The image is center-cropped to fill the frame. A blank or missing path, including a nonexistent file, silently leaves the frame empty. |
+| `profile.photoPath` | Absolute path or path relative to the process working directory. Use a JPEG or PNG. The image is center-cropped to fill the frame. An omitted or blank path leaves the frame empty. A specified file that does not exist produces a warning and the PDF is generated without a photo. |
 | `profile.address` | Use `postalCode`, `prefectureAndCity` (the full address including building and unit), and `kana`. |
 | `profile.contact` | Use `phone` and `email`. The second contact block adds the `e-mail: ` prefix automatically. |
 | `histories` | List of entries with `type` (`education` or `work`), `content`, and optional integer `year` and `month`. Other types are ignored. |
@@ -99,7 +107,7 @@ lines. Single-line table entries shrink to fit their cells.
 
 ## Development
 
-Run `./mvnw test` for tests or `./mvnw verify` to test and package the CLI.
+Run `./mvnw test` for fast feedback. Run `./mvnw verify` to also package the CLI and test the JAR in separate JVM processes using Maven Failsafe.
 For a layout inspection, add `-Dresume.debug=true` **before** `-jar` in the Java
 command and choose a separate output path. The overlay shows cell bounds,
 horizontal centers, and text baselines.
