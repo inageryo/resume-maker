@@ -14,6 +14,7 @@ import org.springframework.boot.DefaultApplicationArguments;
 import java.nio.file.Path;
 import java.util.stream.Stream;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -37,6 +38,7 @@ class ResumeMakerRunnerTest {
         runner.run(args);
 
         // Assert
+        assertThat(runner.getExitCode()).isZero();
         verify(resumePdfService).generate(
                 Path.of("data/company-a.yml"),
                 Path.of("out/company-a.pdf")
@@ -53,11 +55,14 @@ class ResumeMakerRunnerTest {
         runner.run(args);
 
         // Assert: Service should never be called when required arguments are incomplete
+        assertThat(runner.getExitCode()).isEqualTo(1);
         verifyNoInteractions(resumePdfService);
     }
 
     private static Stream<Arguments> invalidArgsProvider() {
         return Stream.of(
+                Arguments.of((Object) new String[]{"--input=a", "--output=  "}),
+                Arguments.of((Object) new String[]{"--input=a", "--input=b", "--output=c"}),
                 Arguments.of((Object) new String[]{}),                                      // No arguments
                 Arguments.of((Object) new String[]{"--input=data/company-a.yml"}),          // Missing --output
                 Arguments.of((Object) new String[]{"--output=out/company-a.pdf"}),          // Missing --input

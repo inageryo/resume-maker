@@ -7,7 +7,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class ResumeMakerApplication {
 
     static void main(String[] args) {
-        SpringApplication.run(ResumeMakerApplication.class, args);
+        var context = SpringApplication.run(ResumeMakerApplication.class, args);
+        System.exit(SpringApplication.exit(context));
     }
 
 }

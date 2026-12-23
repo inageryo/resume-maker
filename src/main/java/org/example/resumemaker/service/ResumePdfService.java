@@ -1,5 +1,6 @@
 package org.example.resumemaker.service;
 
+import lombok.extern.slf4j.Slf4j;
 import org.example.resumemaker.pdf.PdfTextRenderer;
 import org.example.resumemaker.pdf.PdfTextRenderer.Alignment;
 import static org.example.resumemaker.pdf.ResumeTemplateLayout.*;
@@ -19,21 +20,36 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+@Slf4j
 @Service
 public class ResumePdfService {
     private static final String TEMPLATE_PDF_PATH = "templates/R3_pdf_rirekisyo.pdf";
     private static final String FONT_PATH = "fonts/NotoSerifJP-Regular.ttf";
 
     public void generate(Path inputPath, Path outputPath) throws IOException {
+        if (!Files.isRegularFile(inputPath) || !Files.isReadable(inputPath)) {
+            throw new ResumeInputException("Input YAML must be an existing, readable file.");
+        }
         YAMLMapper yamlMapper = YAMLMapper.builder().build();
         ResumeData resume = yamlMapper.readValue(inputPath, ResumeData.class);
 
-        if (outputPath.getParent() != null) {
-            Files.createDirectories(outputPath.getParent());
+        if (resume == null || resume.date() == null || resume.profile() == null
+                || resume.profile().birthDate() == null || resume.profile().address() == null
+                || resume.profile().contact() == null) {
+            throw new ResumeInputException("Required YAML fields: date, profile, profile.birthDate, "
+                    + "profile.address, profile.contact.");
+        }
+
+        Path output = outputPath.toAbsolutePath();
+        rejectCollision(inputPath, output);
+        String photo = resume.profile().photoPath();
+        if (photo != null && !photo.isBlank()) {
+            rejectCollision(Path.of(photo), output);
         }
 
         byte[] templateBytes = new ClassPathResource(TEMPLATE_PDF_PATH).getInputStream().readAllBytes();
@@ -48,14 +64,39 @@ public class ResumePdfService {
                 float height = page.getCropBox().getHeight();
                 var renderer = new PdfTextRenderer(cs, font, height, Boolean.getBoolean("resume.debug"));
                 drawHeaderAndProfile(renderer, resume);
-                drawPhoto(doc, cs, resume.profile().photoPath(), height);
+                drawPhoto(doc, cs, photo, height);
                 drawTables(renderer, resume);
                 renderer.paragraph("Motivation", MOTIVATION, resume.motivation(), 15, false);
                 String requests = resume.requests();
                 renderer.paragraph("Personal requests", REQUESTS, requests == null || requests.isBlank()
                         ? "貴社規定に従います。" : requests, REQUESTS.height() / 4, false);
             }
-            doc.save(outputPath.toFile());
+            savePdf(doc, output);
+        }
+    }
+
+    private void rejectCollision(Path source, Path output) throws IOException {
+        if (source.toAbsolutePath().normalize().equals(output.normalize())
+                || (Files.exists(source) && Files.exists(output) && Files.isSameFile(source, output))) {
+            throw new ResumeInputException("Output must differ from the input YAML and source photo.");
+        }
+    }
+
+    private void savePdf(PDDocument doc, Path output) throws IOException {
+        if (Files.isSymbolicLink(output) || (Files.exists(output) && !Files.isRegularFile(output))) {
+            throw new ResumeInputException("Output must be a regular file, not a directory or symbolic link.");
+        }
+        Path directory = output.getParent();
+        Files.createDirectories(directory);
+        // Write beside the destination so a failed render cannot truncate an existing file.
+        Path temp = Files.createTempFile(directory, ".resume-", ".tmp");
+        try {
+            try (var stream = Files.newOutputStream(temp)) {
+                doc.save(stream);
+            }
+            Files.move(temp, output, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temp);
         }
     }
 
@@ -91,7 +132,8 @@ public class ResumePdfService {
             return;
         }
         Path path = Path.of(photoPath);
-        if (!Files.exists(path)) {
+        if (Files.notExists(path)) {
+            log.warn("Photo file not found. Generating the PDF without a photo.");
             return;
         }
         PDImageXObject image = PDImageXObject.createFromFileByContent(path.toFile(), doc);

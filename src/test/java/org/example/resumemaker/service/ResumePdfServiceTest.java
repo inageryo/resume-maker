@@ -2,7 +2,6 @@ package org.example.resumemaker.service;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripperByArea;
-import java.awt.geom.Rectangle2D;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
@@ -10,9 +9,10 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ClassPathResource;
-import tools.jackson.core.exc.JacksonIOException;
 
+import java.awt.geom.Rectangle2D;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.Normalizer;
 
@@ -106,9 +106,27 @@ class ResumePdfServiceTest {
         Path nonExistent = tempDir.resolve("missing.yaml");
         Path outputPdf = tempDir.resolve("out.pdf");
 
-        // Jackson 3 wraps file I/O failures into unchecked JacksonIOException
         assertThatThrownBy(() -> resumePdfService.generate(nonExistent, outputPdf))
-                .isInstanceOf(JacksonIOException.class);
+                .isInstanceOf(ResumeInputException.class)
+                .hasMessageContaining("existing, readable file");
+    }
+
+    @Test
+    void rejectsHardLinkToInputAndSymbolicLinkToPhoto(@TempDir Path temp) throws IOException {
+        Path input = temp.resolve("input.yaml");
+        Path photo = Files.writeString(temp.resolve("source.png"), "protected");
+        String yaml = Files.readString(new ClassPathResource(FIXTURE_DIR + "standard.yaml").getFile().toPath())
+                .replace("photoPath: \"\"", "photoPath: '" + photo + "'");
+        Files.writeString(input, yaml);
+        Path alias = Files.createLink(temp.resolve("alias.pdf"), input);
+        Path photoLink = Files.createSymbolicLink(temp.resolve("photo.pdf"), photo);
+
+        for (Path output : java.util.List.of(alias, photoLink)) {
+            assertThatThrownBy(() -> resumePdfService.generate(input, output))
+                    .isInstanceOf(ResumeInputException.class).hasMessageContaining("Output must differ");
+        }
+        assertThat(Files.readString(input)).isEqualTo(yaml);
+        assertThat(Files.readString(photo)).isEqualTo("protected");
     }
 
     private String region(PDDocument doc, int x, int y, int width, int height) throws IOException {
