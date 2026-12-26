@@ -94,11 +94,20 @@ before submitting the document.
 
 | Section | Capacity | Overflow behavior |
 | --- | --- | --- |
-| Education and employment | 15 left rows + 7 right rows, including headings and the closing marker (以上) | Extra rows are silently omitted. |
-| Qualifications | 6 rows | Extra rows are silently omitted. |
+| Education and employment | 15 left rows + 7 right rows, including headings and the closing marker (以上) | A warning reports the number of omitted rows. |
+| Qualifications | 6 rows | A warning reports the number of omitted rows. |
 | Current address | 2 lines | Remaining text is omitted with a console warning. |
 | Motivation | 9 lines | Remaining text is omitted with a console warning. |
 | Personal requests | 4 lines | Remaining text is omitted with a console warning. |
+
+Each overflowing table emits one warning and the CLI still exits with code 0
+if generation succeeds. The history count includes the closing marker even
+when it is the only omitted row. Warnings do not include the row contents.
+
+```text
+History exceeded the 22-row limit. 1 row was omitted.
+Licenses exceeded the 6-row limit. 2 rows were omitted.
+```
 
 Multiline fields wrap at Japanese line break opportunities. English words
 move to the next line unless a single word exceeds the full line width.
