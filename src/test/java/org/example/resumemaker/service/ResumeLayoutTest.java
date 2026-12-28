@@ -268,9 +268,9 @@ class ResumeLayoutTest {
         try (var doc = generate(yaml)) {
             var positions = new Positions();
             positions.getText(doc);
-            positions.center("2026", 305.85, 98.3);
-            positions.center("12", 341.4, 98.3);
-            positions.center("13", 372.15, 98.3);
+            positions.center("2026", 305.31, 98.3);
+            positions.center("12", 343.01, 98.3);
+            positions.center("13", 375.42, 98.3);
             positions.left("やまだたろう", 132, 121.38);
             positions.left("山田太郎", 132, 170.39);
             positions.center("1995", 155.45, 220.1);

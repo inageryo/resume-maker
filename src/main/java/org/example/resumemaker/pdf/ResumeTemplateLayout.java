@@ -19,9 +19,10 @@ public final class ResumeTemplateLayout {
 
     // Baselines and gaps between the preprinted date labels.
     public record Field(float left, float right, float baseline) {}
-    public static final Field YEAR = new Field(292, 319.7f, 98.3f);
-    public static final Field MONTH = new Field(330.7f, 352.1f, 98.3f);
-    public static final Field DAY = new Field(363.1f, 381.2f, 98.3f);
+    // Extend the open year field to give four digits the same padding as a two-digit month.
+    public static final Field YEAR = new Field(289.33f, 321.29f, 98.3f);
+    public static final Field MONTH = new Field(332.33f, 353.69f, 98.3f);
+    public static final Field DAY = new Field(364.73f, 386.10f, 98.3f);
     public static final Field BIRTH_YEAR = new Field(139, 171.9f, 220.1f);
     public static final Field BIRTH_MONTH = new Field(183, 216, 220.1f);
     public static final Field BIRTH_DAY = new Field(227, 260.2f, 220.1f);
@@ -29,7 +30,7 @@ public final class ResumeTemplateLayout {
 
     public record Row(PdfRect year, PdfRect month, PdfRect content) {}
 
-    // Center lines of the rules in R3_pdf_rirekisyo.pdf, excluding headers.
+    // Center lines of the rules in mhlw-resume-a3.pdf, excluding headers.
     public static final List<Row> LEFT = rows(67.46f, 122.72f, 148.94f, 555.43f,
             390.53f, 416.21f, 441.91f, 467.59f, 493.39f, 519.19f, 544.87f, 570.55f,
             596.35f, 622.18f, 647.86f, 673.66f, 699.46f, 725.26f, 751.06f, 776.86f);

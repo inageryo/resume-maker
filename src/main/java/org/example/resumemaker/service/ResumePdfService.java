@@ -28,7 +28,7 @@ import java.util.Objects;
 @Slf4j
 @Service
 public class ResumePdfService {
-    private static final String TEMPLATE_PDF_PATH = "templates/R3_pdf_rirekisyo.pdf";
+    private static final String TEMPLATE_PDF_PATH = "templates/mhlw-resume-a3.pdf";
     private static final String FONT_PATH = "fonts/NotoSerifJP-Regular.ttf";
 
     public void generate(Path inputPath, Path outputPath) throws IOException {
@@ -56,6 +56,14 @@ public class ResumePdfService {
 
         try (PDDocument doc = Loader.loadPDF(templateBytes);
              InputStream fontStream = new ClassPathResource(FONT_PATH).getInputStream()) {
+
+            // Keep attribution with the filled form without changing the printed layout.
+            var info = doc.getDocumentInformation();
+            info.setCreator("Resume Maker");
+            info.setSubject("Resume Maker filled the MHLW sample résumé form with user-provided data. "
+                    + "Source: Ministry of Health, Labour and Welfare, Japan, "
+                    + "https://www.mhlw.go.jp/content/11600000/06.pdf "
+                    + "(PDL 1.0, https://www.digital.go.jp/resources/open_data/public_data_license_v1.0)");
 
             PDFont font = PDType0Font.load(doc, fontStream);
             PDPage page = doc.getPage(0);
