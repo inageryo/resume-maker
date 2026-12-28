@@ -132,7 +132,8 @@ class ResumeCliIT {
             assertThat(document.getNumberOfPages()).isOne();
             var info = document.getDocumentInformation();
             assertThat(info.getCreator()).isEqualTo("Resume Maker");
-            assertThat(info.getSubject()).contains("Aomori Labour Bureau", "PDL 1.0", "_00051.html")
+            assertThat(info.getSubject()).contains("Ministry of Health, Labour and Welfare",
+                            "PDL 1.0", "https://www.mhlw.go.jp/content/11600000/06.pdf")
                     .doesNotContain("PrivateExample");
         }
     }

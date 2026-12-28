@@ -7,11 +7,11 @@ this document, the project license, and the accompanying license texts in
 
 ## Japanese résumé form
 
-- **Source:** [厚生労働省履歴書様式例 (A3), Ministry of Health, Labour and Welfare, Japan, published by the Aomori Labour Bureau](https://jsite.mhlw.go.jp/aomori-roudoukyoku/news_topics/topics/_00051.html).
-- **Terms:** [Aomori Labour Bureau terms of use](https://jsite.mhlw.go.jp/aomori-roudoukyoku/link_menseki.html) and [Public Data License 1.0 (PDL 1.0)](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0).
-- **Original:** `src/main/resources/templates/R3_pdf_rirekisyo.pdf` is an unmodified copy of the [published PDF](https://jsite.mhlw.go.jp/aomori-roudoukyoku/content/contents/R3_pdf_rirekisyo.pdf).
-  SHA-256: `469de8a38bdf008bbcfc1b9bdd2d53e445b4b480553932c8d4e48154512c5527`.
-- **Adaptations:** Resume Maker fills the form with user-supplied text and an optional photo. The project maintainers rendered the example preview using fictional data. The ministry and bureau did not prepare or endorse these completed examples.
+- **Source:** [厚生労働省履歴書様式例 (A3), Ministry of Health, Labour and Welfare (MHLW), Japan](https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/koyou/newpage_56780.html).
+- **Terms:** [MHLW terms of use](https://www.mhlw.go.jp/chosakuken/index.html) and [Public Data License 1.0 (PDL 1.0)](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0).
+- **Original:** `src/main/resources/templates/mhlw-resume-a3.pdf` is an unmodified copy of the [MHLW A3 PDF](https://www.mhlw.go.jp/content/11600000/06.pdf).
+  SHA-256: `669f2c8d1bb3beff939e914229d9281a092c9c49d59ab7990c79c56781461cfe`.
+- **Adaptations:** Resume Maker fills the form with user-supplied text and an optional photo. The project maintainers rendered the example preview using fictional data. The completed example is a project illustration, independent of MHLW.
 
 Keep the source attribution when redistributing the form. For adaptations,
 identify the changes and who made them. The terms for the blank form do
@@ -28,6 +28,7 @@ Distributed under the [SIL Open Font License 1.1](licenses/NotoSerifJP-OFL.txt).
 Keep the copyright and license with redistributed copies of the font.
 The OFL does not require documents created using the font to use the OFL.
 
+- Download source: [Noto Serif JP on Google Fonts](https://fonts.google.com/noto/specimen/Noto+Serif+JP)
 - [Google Fonts family metadata](https://github.com/google/fonts/blob/main/ofl/notoserifjp/METADATA.pb)
 - [Upstream font license](https://github.com/notofonts/noto-cjk/blob/985fa52c81c1d6692ccdd82bc3656e8fb932fd89/Serif/LICENSE)
 - Bundled font SHA-256: `92e9887a892942b992ee77ad60c1e747e0116575c2720492e4f2ea4dff9146e2`.

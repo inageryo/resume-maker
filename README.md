@@ -1,7 +1,7 @@
 # Resume Maker
 
 Generate a single A3 landscape Japanese résumé (履歴書) from a UTF-8 YAML file.
-The CLI fills the bundled R3 PDF template with Apache PDFBox and Noto Serif JP.
+The CLI fills the [MHLW A3 template](https://www.mhlw.go.jp/content/11600000/06.pdf) using Apache PDFBox and [Noto Serif JP](https://fonts.google.com/noto/specimen/Noto+Serif+JP).
 
 ## Quick start
 
@@ -127,8 +127,8 @@ Resume Maker's original code is licensed under the [MIT License](LICENSE).
 The [third-party notices](THIRD_PARTY_NOTICES.md) cover the bundled font,
 template, Maven Wrapper, and libraries.
 
-The [Aomori Labour Bureau](https://jsite.mhlw.go.jp/aomori-roudoukyoku/news_topics/topics/_00051.html)
-publishes the Ministry of Health, Labour and Welfare's sample résumé form
+The [Ministry of Health, Labour and Welfare (MHLW), Japan](https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/koyou/newpage_56780.html)
+publishes the sample résumé form
 under [PDL 1.0](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0).
 The project maintainers filled the form with fictional data for the preview.
 Generated PDFs include the source and a description of the changes in
