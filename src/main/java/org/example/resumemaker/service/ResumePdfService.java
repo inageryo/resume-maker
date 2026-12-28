@@ -57,6 +57,14 @@ public class ResumePdfService {
         try (PDDocument doc = Loader.loadPDF(templateBytes);
              InputStream fontStream = new ClassPathResource(FONT_PATH).getInputStream()) {
 
+            // Keep attribution with the filled form without changing the printed layout.
+            var info = doc.getDocumentInformation();
+            info.setCreator("Resume Maker");
+            info.setSubject("Resume Maker filled the MHLW sample résumé form with user-provided data. "
+                    + "Source: Aomori Labour Bureau, "
+                    + "https://jsite.mhlw.go.jp/aomori-roudoukyoku/news_topics/topics/_00051.html "
+                    + "(PDL 1.0, https://www.digital.go.jp/resources/open_data/public_data_license_v1.0)");
+
             PDFont font = PDType0Font.load(doc, fontStream);
             PDPage page = doc.getPage(0);
 

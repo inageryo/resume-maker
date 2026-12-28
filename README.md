@@ -120,3 +120,16 @@ Run `./mvnw test` for fast feedback. Run `./mvnw verify` to also package the CLI
 For a layout inspection, add `-Dresume.debug=true` **before** `-jar` in the Java
 command and choose a separate output path. The overlay shows cell bounds,
 horizontal centers, and text baselines.
+
+## License and attribution
+
+Resume Maker's original code is licensed under the [MIT License](LICENSE).
+The [third-party notices](THIRD_PARTY_NOTICES.md) cover the bundled font,
+template, Maven Wrapper, and libraries.
+
+The [Aomori Labour Bureau](https://jsite.mhlw.go.jp/aomori-roudoukyoku/news_topics/topics/_00051.html)
+publishes the Ministry of Health, Labour and Welfare's sample résumé form
+under [PDL 1.0](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0).
+The project maintainers filled the form with fictional data for the preview.
+Generated PDFs include the source and a description of the changes in
+their document properties.

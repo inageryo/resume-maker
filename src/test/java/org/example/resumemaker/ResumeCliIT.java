@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.jar.JarFile;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -43,6 +44,16 @@ class ResumeCliIT {
             return console;
         } finally {
             if (process.isAlive()) process.destroyForcibly();
+        }
+    }
+
+    @Test
+    void packagesProjectLicenseAndThirdPartyNotices() throws IOException {
+        try (var jar = new JarFile(System.getProperty("resume.jar"))) {
+            for (String file : List.of("LICENSE", "THIRD_PARTY_NOTICES.md", "licenses/NotoSerifJP-OFL.txt",
+                    "licenses/Apache-2.0.txt", "licenses/Maven-Wrapper-NOTICE.txt", "licenses/EPL-2.0.txt")) {
+                assertThat(jar.getJarEntry("META-INF/" + file)).as(file).isNotNull();
+            }
         }
     }
 
@@ -119,6 +130,10 @@ class ResumeCliIT {
     private void assertPdf(Path output) throws IOException {
         try (var document = Loader.loadPDF(output.toFile())) {
             assertThat(document.getNumberOfPages()).isOne();
+            var info = document.getDocumentInformation();
+            assertThat(info.getCreator()).isEqualTo("Resume Maker");
+            assertThat(info.getSubject()).contains("Aomori Labour Bureau", "PDL 1.0", "_00051.html")
+                    .doesNotContain("PrivateExample");
         }
     }
 }
