@@ -23,6 +23,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check line endings against .gitattributes
+        shell: bash
+        run: |
+          # Compare Git's normalized content, since mvnw.cmd uses CRLF on disk.
+          git add --renormalize -- ':(attr:text)'
+          if ! git diff --cached --exit-code --name-only; then
+            echo "::error::Run 'git add --renormalize -- <path>' for each file listed above and commit the result."
+            exit 1
+          fi
+
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
