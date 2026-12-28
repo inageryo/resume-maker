@@ -105,6 +105,17 @@ class ResumeCliIT {
         assertPdf(directory.resolve("nested/out.pdf"));
     }
 
+    @Test
+    void tableOverflowWarnsAndStillProducesPdf() throws Exception {
+        String yaml = YAML + "histories:\n" + "  - {type: work, content: PrivateExample}\n".repeat(21)
+                + "licenses:\n" + "  - {content: PrivateExample}\n".repeat(8);
+        Files.writeString(directory.resolve("input.yaml"), yaml);
+        assertThat(run(0, "--input=input.yaml", "--output=out.pdf"))
+                .contains("WARN", "History exceeded the 22-row limit. 1 row was omitted.",
+                        "Licenses exceeded the 6-row limit. 2 rows were omitted.");
+        assertPdf(directory.resolve("out.pdf"));
+    }
+
     private void assertPdf(Path output) throws IOException {
         try (var document = Loader.loadPDF(output.toFile())) {
             assertThat(document.getNumberOfPages()).isOne();

@@ -150,7 +150,9 @@ public class ResumePdfService {
 
     private void drawTables(PdfTextRenderer r, ResumeData resume) throws IOException {
         List<HistoryRow> lines = buildHistoryLines(resume.histories());
-        for (int i = 0; i < Math.min(lines.size(), LEFT.size() + RIGHT.size()); i++) {
+        int historyLimit = LEFT.size() + RIGHT.size();
+        warnIfTruncated("History", lines.size(), historyLimit);
+        for (int i = 0; i < Math.min(lines.size(), historyLimit); i++) {
             Row row = i < LEFT.size() ? LEFT.get(i) : RIGHT.get(i - LEFT.size());
             HistoryRow line = lines.get(i);
             Alignment alignment = line.center() ? Alignment.CENTER
@@ -158,10 +160,19 @@ public class ResumePdfService {
             drawRow(r, row, line.year(), line.month(), line.content(), alignment);
         }
         if (resume.licenses() == null) return;
+        warnIfTruncated("Licenses", resume.licenses().size(), LICENSES.size());
         for (int i = 0; i < Math.min(LICENSES.size(), resume.licenses().size()); i++) {
             var item = resume.licenses().get(i);
             drawRow(r, LICENSES.get(i), item.year(), item.month(),
                     item.content(), Alignment.LEFT);
+        }
+    }
+
+    private void warnIfTruncated(String table, int count, int limit) {
+        int omitted = count - limit;
+        if (omitted > 0) {
+            log.warn("{} exceeded the {}-row limit. {} {} omitted.", table, limit, omitted,
+                    omitted == 1 ? "row was" : "rows were");
         }
     }
 
