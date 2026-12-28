@@ -118,13 +118,38 @@ class ResumeLayoutTest {
         assertThat(stripper.getTextForRegion("row")).isEqualToNormalizingWhitespace(expected);
     }
 
-    @ParameterizedTest
-    @CsvSource({"19,7", "20,8"})
-    void truncatesAfter22HistoryRowsAndSixLicenses(int works, int licenses) throws IOException {
-        // Three opening rows, then the jobs and the closing line.
-        assertThat(text(PROFILE + tables(works, licenses)))
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void fullTablesDoNotWarn(CapturedOutput output) throws IOException {
+        assertThat(text(PROFILE + tables(18, 6))).contains("職場18社", "以上", "資格6号");
+        assertThat(output.getAll()).doesNotContain("History exceeded", "Licenses exceeded");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void warnsWhenOnlyTheClosingMarkerIsOmitted(CapturedOutput output) throws IOException {
+        assertThat(text(PROFILE + tables(19, 6))).contains("職場19社", "資格6号").doesNotContain("以上");
+        assertThat(output.getAll()).containsOnlyOnce("History exceeded the 22-row limit. 1 row was omitted.")
+                .doesNotContain("Licenses exceeded", "職場");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void warnsOnlyForOverflowingLicenses(CapturedOutput output) throws IOException {
+        assertThat(text(PROFILE + tables(18, 7))).contains("以上", "資格6号").doesNotContain("資格7号");
+        assertThat(output.getAll()).containsOnlyOnce("Licenses exceeded the 6-row limit. 1 row was omitted.")
+                .doesNotContain("History exceeded", "資格7号");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void countsOmittedRowsIndependentlyWithoutLoggingContents(CapturedOutput output) throws IOException {
+        assertThat(text(PROFILE + tables(20, 9)))
                 .contains("職場19社", "資格6号")
-                .doesNotContain("職場20社", "以上", "資格7号", "資格8号");
+                .doesNotContain("職場20社", "以上", "資格7号", "資格8号", "資格9号");
+        assertThat(output.getAll()).containsOnlyOnce("History exceeded the 22-row limit. 2 rows were omitted.")
+                .containsOnlyOnce("Licenses exceeded the 6-row limit. 3 rows were omitted.")
+                .doesNotContain("職場", "資格", "山田太郎", "test@example.com");
     }
 
     @Test
